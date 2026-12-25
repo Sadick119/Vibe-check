@@ -1,9 +1,11 @@
 (function () {
   const I = window.VibeIcons;
   const Q = window.VibeQuestions;
+  const A = window.VibeAudio;
   const appEl = document.getElementById('app');
   const modalRoot = document.getElementById('modal-root');
   const chatRoot = document.getElementById('chat-root');
+  const notifRoot = document.getElementById('notif-root');
   const toastRoot = document.getElementById('toast-root');
   const metaTheme = document.getElementById('meta-theme-color');
 
@@ -88,6 +90,7 @@
     chatReplyTo: null, // { id, name, text } | null
     chatLastSeenCount: 0,
     chatSpeaker: 'p1', // Used in Offline mode
+    notifTimer: null,
   };
 
   function loadProfile() {
@@ -447,6 +450,68 @@
     if (metaTheme) {
       metaTheme.setAttribute('content', THEME_COLORS[resolved]);
     }
+    if (A && typeof A.setMood === 'function') {
+      A.setMood(resolved);
+    }
+  }
+
+  function renderSoundButton() {
+    const muted = A ? A.isMuted() : true;
+    return `<button type="button" class="vc-sound-btn ${muted ? 'muted' : ''}" data-action="toggle-sound" aria-label="${muted ? 'Unmute background music' : 'Mute background music'}" title="${muted ? 'Play soft music' : 'Mute music'}">
+      ${I.get(muted ? 'volume-off' : 'volume')}
+    </button>`;
+  }
+
+  function showChatNotification(msg) {
+    if (!msg || !notifRoot) return;
+    if (state.chatOpen) return;
+    notifRoot.innerHTML = `
+      <button type="button" class="vc-notif-banner" data-action="open-chat-from-notif" aria-label="New message from ${esc(msg.name)}">
+        <div class="vc-avatar sm" style="background:${esc(msg.color)}">${esc(getInitial(msg.name))}</div>
+        <div class="vc-notif-body">
+          <div class="vc-notif-head">
+            <span>${esc(msg.name)}</span>
+            <span class="vc-notif-tag">Tap to reply</span>
+          </div>
+          <div class="vc-notif-text">${esc(msg.text)}</div>
+        </div>
+      </button>
+    `;
+    if (A && typeof A.playMessageChime === 'function') {
+      A.playMessageChime();
+    }
+    if (state.notifTimer) clearTimeout(state.notifTimer);
+    state.notifTimer = setTimeout(() => {
+      if (notifRoot) notifRoot.innerHTML = '';
+    }, 4200);
+  }
+
+  function clearChatNotification() {
+    if (state.notifTimer) {
+      clearTimeout(state.notifTimer);
+      state.notifTimer = null;
+    }
+    if (notifRoot) notifRoot.innerHTML = '';
+  }
+
+  function patchChatButtonBadge() {
+    const btn = document.querySelector('[data-action="toggle-chat"]');
+    if (!btn) return;
+    const unread = getChatUnreadCount();
+    let badge = btn.querySelector('.vc-chat-badge');
+    if (unread > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'vc-chat-badge';
+        btn.appendChild(badge);
+      }
+      badge.textContent = unread > 9 ? '9+' : String(unread);
+      btn.classList.remove('pulse-pop');
+      void btn.offsetWidth;
+      btn.classList.add('pulse-pop');
+    } else if (badge) {
+      badge.remove();
+    }
   }
 
   async function api(path, options = {}) {
@@ -512,14 +577,20 @@
   }
 
   function handleRoomUpdate(room) {
-    const prevPhase = state.room ? state.room.phase : null;
-    const prevQIdx = state.room ? state.room.questionIndex : null;
+    const prevRoom = state.room;
+    const prevPhase = prevRoom ? prevRoom.phase : null;
+    const prevQIdx = prevRoom ? prevRoom.questionIndex : null;
+    const prevChatLen = prevRoomChatCount(prevRoom);
+    const nextChatLen = Array.isArray(room.chat) ? room.chat.length : 0;
+    const isInitialJoin = !prevRoom;
     state.room = room;
 
     if (room.phase === 'closed') {
       closeStream();
       saveSession(null, null);
       state.room = null;
+      state.chatOpen = false;
+      clearChatNotification();
       state.modal = { type: 'closed', message: 'The host closed this room.' };
       render(true);
       return;
@@ -559,12 +630,15 @@
       state.modal = null;
     }
 
-    // Patch chat list in-place if chat drawer is open (preserves typing focus & draft!)
-    const prevChatLen = prevRoomChatCount(state.room);
-    const nextChatLen = Array.isArray(room.chat) ? room.chat.length : 0;
+    // Real-time chat notifications + unread badge
     if (state.chatOpen) {
       state.chatLastSeenCount = nextChatLen;
       patchChatMessages();
+    } else if (!isInitialJoin && nextChatLen > prevChatLen) {
+      const latest = room.chat[nextChatLen - 1];
+      if (latest && latest.playerId !== state.playerId) {
+        showChatNotification(latest);
+      }
     }
 
     // Smooth partial update for comments while typing on Reveal screen
@@ -572,7 +646,6 @@
     const typingInChat = activeEl && activeEl.id === 'vc-chat-input';
     const typingComment = activeEl && activeEl.id === 'comment-input';
     if (typingInChat) {
-      // Keep chat sheet alive without nuking input focus
       if (prevChatLen !== nextChatLen) patchChatMessages();
       return;
     }
@@ -583,10 +656,19 @@
       prevQIdx === room.questionIndex
     ) {
       patchRevealComments(room);
+      patchChatButtonBadge();
       return;
     }
 
     render();
+    if (!state.chatOpen && !isInitialJoin && nextChatLen > prevChatLen) {
+      const btn = document.querySelector('[data-action="toggle-chat"]');
+      if (btn) {
+        btn.classList.remove('pulse-pop');
+        void btn.offsetWidth;
+        btn.classList.add('pulse-pop');
+      }
+    }
   }
 
   function prevRoomChatCount(room) {
@@ -706,6 +788,9 @@
                    </div>`
                 : ''
             }
+            <button type="button" class="vc-sound-btn ${A && A.isMuted() ? 'muted' : ''}" style="width:34px;height:34px" data-action="toggle-sound" aria-label="Toggle music">
+              ${I.get(A && A.isMuted() ? 'volume-off' : 'volume')}
+            </button>
             <button type="button" class="vc-circle-btn" style="width:34px;height:34px" data-action="close-chat" aria-label="Close chat">
               ${I.get('close')}
             </button>
@@ -765,7 +850,7 @@
       const g = state.offlineGame;
       const speaker = state.chatSpeaker === 'p2' ? g.players.guest : g.players.host;
       if (!Array.isArray(g.chat)) g.chat = [];
-      g.chat.push({
+      const msgObj = {
         id: 'lc_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
         playerId: state.chatSpeaker,
         name: speaker.name,
@@ -773,8 +858,10 @@
         text,
         replyTo: replyTo ? { id: replyTo.id, name: replyTo.name, text: replyTo.text.slice(0, 90) } : null,
         createdAt: Date.now(),
-      });
+      };
+      g.chat.push(msgObj);
       state.chatLastSeenCount = g.chat.length;
+      if (A && typeof A.playMessageChime === 'function') A.playMessageChime();
       renderChatDrawer();
       const inp = document.getElementById('vc-chat-input');
       if (inp) inp.focus();
@@ -793,6 +880,7 @@
       });
       state.room = data.room;
       state.chatLastSeenCount = Array.isArray(data.room.chat) ? data.room.chat.length : 0;
+      if (A && typeof A.playMessageChime === 'function') A.playMessageChime();
       renderChatDrawer();
       const inp = document.getElementById('vc-chat-input');
       if (inp) inp.focus();
@@ -1332,10 +1420,13 @@
     return `
       <section class="screen">
         <header class="picker-header">
-          <h1 class="picker-title-row">
-            <span class="picker-title">Vibe Check</span>
-            ${I.get('brand-smile')}
-          </h1>
+          <div class="picker-top-row">
+            <h1 class="picker-title-row">
+              <span class="picker-title">Vibe Check</span>
+              ${I.get('brand-smile')}
+            </h1>
+            ${renderSoundButton()}
+          </div>
           <p class="picker-subtitle">${inSharedRoom && !isHost() ? `Waiting for ${esc(hostPlayer?.name || 'Host')} to pick the next mood` : 'Pick how you’re playing'}</p>
           ${
             !inSharedRoom
@@ -2477,9 +2568,16 @@
                 ${I.get('close')}
               </button>
             </div>
-            <p class="vc-modal-text">Enter the 4-character code from your friend's lobby — no sign-up needed.</p>
+            <p class="vc-modal-text">Enter your name and the 4-character code from your friend's lobby — no sign-up needed.</p>
             <form id="join-code-form" style="display:flex;flex-direction:column;gap:12px;">
-              <input id="join-code-input" class="vc-input code-input" type="text" maxlength="4" placeholder="ABCD" autocomplete="off" value="${esc(m.code || '')}" />
+              <div>
+                <label class="vc-field-label" for="join-name-input">Your First Name *</label>
+                <input id="join-name-input" class="vc-input" type="text" maxlength="18" placeholder="Enter your name" autocomplete="given-name" value="${esc(state.profile.name || '')}" required />
+              </div>
+              <div>
+                <label class="vc-field-label" for="join-code-input">Room Code *</label>
+                <input id="join-code-input" class="vc-input code-input" type="text" maxlength="4" placeholder="ABCD" autocomplete="off" value="${esc(m.code || '')}" required />
+              </div>
               ${m.error ? `<div class="modal-error">${esc(m.error)}</div>` : ''}
               <button type="submit" class="vc-btn vc-btn-primary">
                 <span>Join Room</span>
@@ -2745,7 +2843,32 @@
       return;
     }
 
+    if (action === 'toggle-sound') {
+      if (A) {
+        const isNowMuted = A.toggleMute();
+        showToast(isNowMuted ? 'Sound muted' : 'Chill tunes playing ♪');
+      }
+      document.querySelectorAll('[data-action="toggle-sound"]').forEach((el) => {
+        const muted = A ? A.isMuted() : true;
+        el.classList.toggle('muted', muted);
+        el.innerHTML = I.get(muted ? 'volume-off' : 'volume');
+        el.setAttribute('aria-label', muted ? 'Unmute background music' : 'Mute background music');
+      });
+      return;
+    }
+
+    if (action === 'open-chat-from-notif') {
+      clearChatNotification();
+      state.chatOpen = true;
+      state.chatLastSeenCount = getActiveChatMessages().length;
+      render(true);
+      const inp = document.getElementById('vc-chat-input');
+      if (inp) inp.focus();
+      return;
+    }
+
     if (action === 'toggle-chat') {
+      clearChatNotification();
       state.chatOpen = !state.chatOpen;
       if (state.chatOpen) {
         state.chatLastSeenCount = getActiveChatMessages().length;
@@ -2955,6 +3078,7 @@
       state.chatDraft = '';
       state.chatReplyTo = null;
       state.chatLastSeenCount = 0;
+      clearChatNotification();
       if (state.offlineGame) {
         state.offlineGame = null;
         state.modal = null;
@@ -3051,8 +3175,18 @@
 
     if (form.id === 'join-code-form') {
       e.preventDefault();
-      const inp = document.getElementById('join-code-input');
-      const code = inp ? inp.value : '';
+      const nameInp = document.getElementById('join-name-input');
+      const codeInp = document.getElementById('join-code-input');
+      const name = (nameInp ? nameInp.value : '').trim().slice(0, 18);
+      const code = codeInp ? codeInp.value : '';
+      if (!name) {
+        state.modal = { type: 'join', code, error: 'Please enter your name before joining.' };
+        renderModal();
+        const ni = document.getElementById('join-name-input');
+        if (ni) ni.focus();
+        return;
+      }
+      saveProfile({ name, color: state.profile.color || DEFAULT_COLORS[1] });
       const errMsg = await joinRoomByCode(code);
       if (errMsg) {
         state.modal = { type: 'join', code, error: errMsg };

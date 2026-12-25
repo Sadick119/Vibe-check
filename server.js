@@ -500,6 +500,10 @@ async function handleApi(req, res, urlObj) {
     } catch (e) {
       return sendJson(res, 400, { error: e.message });
     }
+    const cleanHostName = typeof body.name === 'string' ? body.name.replace(/\s+/g, ' ').trim().slice(0, 18) : '';
+    if (!cleanHostName) {
+      return sendJson(res, 400, { error: 'Please enter your name before starting.' });
+    }
     const modeId = MODES[body.modeId] ? body.modeId : 'chill';
     const mode = MODES[modeId];
     if (mode.isAdult && !body.adultConfirmed) {
@@ -507,7 +511,7 @@ async function handleApi(req, res, urlObj) {
     }
     const { room, hostId } = createRoom({
       modeId,
-      hostName: body.name,
+      hostName: cleanHostName,
       hostColor: body.color,
       hostAdultConfirmed: body.adultConfirmed,
       customQuestions: body.customQuestions,
@@ -650,13 +654,18 @@ async function handleApi(req, res, urlObj) {
       return sendJson(res, 409, { error: 'This room already has two players.' });
     }
 
+    const cleanGuestName = typeof body.name === 'string' ? body.name.replace(/\s+/g, ' ').trim().slice(0, 18) : '';
+    if (!cleanGuestName) {
+      return sendJson(res, 400, { error: 'Please enter your name before joining.', needsName: true });
+    }
+
     const guestId = generateId();
     const defaultGuestColor =
       room.players.host.color === AVATAR_COLORS[1] ? AVATAR_COLORS[0] : AVATAR_COLORS[1];
     room.players.guest = {
       id: guestId,
       role: 'guest',
-      name: sanitizeName(body.name, 'Player 2'),
+      name: cleanGuestName,
       color: sanitizeColor(body.color, defaultGuestColor),
       adultConfirmed: Boolean(body.adultConfirmed),
       immunityLeft: MAX_IMMUNITY,

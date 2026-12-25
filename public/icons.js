@@ -338,6 +338,23 @@ window.VibeIcons = (function () {
         '0 0 24 24',
         2.0
       ),
+    volume: (cls) =>
+      base(
+        `<path d="M11 5L6.5 9H3.5v6h3L11 19V5z"/>
+         <path d="M15.2 9.2a4 4 0 0 1 0 5.6"/>
+         <path d="M18.1 6.7a7.8 7.8 0 0 1 0 10.6"/>`,
+        cls,
+        '0 0 24 24',
+        1.95
+      ),
+    'volume-off': (cls) =>
+      base(
+        `<path d="M11 5L6.5 9H3.5v6h3L11 19V5z"/>
+         <path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>`,
+        cls,
+        '0 0 24 24',
+        1.95
+      ),
   };
 
   function get(name, cls = 'vc-icon') {
