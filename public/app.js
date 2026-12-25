@@ -398,7 +398,7 @@
     try {
       if (code && playerId) {
         sessionStorage.setItem(STORAGE_SESSION, JSON.stringify({ code, playerId }));
-        const nextUrl = `${window.location.pathname}?room=${encodeURIComponent(code)}`;
+        const nextUrl = `/?room=${encodeURIComponent(code)}`;
         window.history.replaceState({}, '', nextUrl);
       } else {
         sessionStorage.removeItem(STORAGE_SESSION);
@@ -1413,7 +1413,8 @@
              />
            </div>
            <button type="button" class="vc-join-link-btn" data-action="open-join">Join with code</button>
-         </div>`;
+         </div>
+         <div class="play-mode-caption">Across devices · create a room &amp; share link or code</div>`;
 
     const activeModeId = inSharedRoom ? state.room.selectedModeId || state.selectedModeId : state.selectedModeId;
 
@@ -1500,7 +1501,7 @@
           ${
             canPick
               ? `<button type="button" class="vc-btn vc-btn-primary" data-action="start-game" ${state.busy ? 'disabled' : ''}>
-                   <span>${state.busy ? 'Starting...' : 'Start Game'}</span>
+                   <span>${state.busy ? (isOffline || inSharedRoom ? 'Starting...' : 'Creating...') : (isOffline || inSharedRoom ? 'Start Game' : 'Create Room')}</span>
                    ${I.get('arrow-right')}
                  </button>`
               : `<button type="button" class="vc-btn vc-btn-muted" disabled>
@@ -1592,8 +1593,8 @@
         </div>
 
         <div class="lobby-hero">
-          <h1 class="lobby-title">${bothHere ? 'Both Players In!' : 'Waiting for Player 2'}</h1>
-          <p class="lobby-sub">${bothHere ? 'Starting Question 1 automatically...' : 'Send the link — no account or sign-up needed.'}</p>
+          <h1 class="lobby-title">${bothHere ? 'Both Players In!' : `Room ${esc(r.code)} Created`}</h1>
+          <p class="lobby-sub">${bothHere ? 'Starting Question 1 automatically...' : 'Send the link or 4-letter code — no sign-up needed.'}</p>
         </div>
 
         <div class="vc-card lobby-players-card">
@@ -2081,7 +2082,11 @@
 
         <div class="secret-actions">
           <button type="button" class="vc-btn vc-btn-primary" data-action="secret-start">
-            <span>${count > 0 ? `Start with ${count} Secret` : 'Skip & Start Game'}</span>
+            <span>${
+              d.isOffline
+                ? (count > 0 ? `Start with ${count} Secret` : 'Skip & Start Game')
+                : (count > 0 ? `Create Room (${count} Secret)` : 'Skip & Create Room')
+            }</span>
             ${I.get('arrow-right')}
           </button>
           <button type="button" class="vc-btn vc-btn-secondary vc-btn-sm" data-action="secret-back">
