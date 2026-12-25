@@ -1397,13 +1397,14 @@
          </div>
          <div class="play-mode-caption">Same room · pass the phone to answer privately</div>`
       : `<div class="picker-ready-row">
-           <div class="vc-name-pill ${state.nameError ? 'needs-name' : ''}">
+           <div class="vc-name-pill ${state.nameError ? 'needs-name' : ''}" style="width:100%">
              <button type="button" class="vc-color-cycle" data-action="cycle-color" title="Tap to change avatar color" aria-label="Change avatar color">
                <div class="vc-avatar xs" style="background:${esc(state.profile.color)}">${esc(myInitial)}<span class="vc-online-dot"></span></div>
              </button>
              <input
                id="picker-name-input"
                class="vc-name-pill-input"
+               style="flex:1;width:100%"
                type="text"
                maxlength="18"
                placeholder="Enter your name"
@@ -1412,9 +1413,16 @@
                aria-label="Your first name"
              />
            </div>
-           <button type="button" class="vc-join-link-btn" data-action="open-join">Join with code</button>
          </div>
-         <div class="play-mode-caption">Across devices · create a room &amp; share link or code</div>`;
+         <div class="picker-action-row">
+           <button type="button" class="vc-btn vc-btn-primary vc-mini-cta" data-action="start-game" ${state.busy ? 'disabled' : ''}>
+             <span>Create Room</span>
+             ${I.get('arrow-right')}
+           </button>
+           <button type="button" class="vc-btn vc-btn-secondary vc-mini-cta" data-action="open-join">
+             <span>Join Room</span>
+           </button>
+         </div>`;
 
     const activeModeId = inSharedRoom ? state.room.selectedModeId || state.selectedModeId : state.selectedModeId;
 
@@ -3358,17 +3366,20 @@
   // BOOTSTRAP
   // ============================
   async function init() {
-    try {
-      const cfg = await api('/api/config');
-      if (cfg.modes && cfg.modes.length) state.modes = cfg.modes;
-      if (cfg.avatarColors && cfg.avatarColors.length) state.avatarColors = cfg.avatarColors;
-    } catch {}
-
     // Support both ?room=ABCD and /room/ABCD invite links
     const params = new URLSearchParams(window.location.search);
     const queryRoom = (params.get('room') || '').toUpperCase().trim();
     const pathMatch = window.location.pathname.match(/^\/room\/([A-Za-z0-9]{4})$/);
     const urlCode = queryRoom || (pathMatch ? pathMatch[1].toUpperCase() : '');
+
+    // Render immediately so there's zero blank screen while network warms up
+    if (!urlCode) render(true);
+
+    try {
+      const cfg = await api('/api/config');
+      if (cfg.modes && cfg.modes.length) state.modes = cfg.modes;
+      if (cfg.avatarColors && cfg.avatarColors.length) state.avatarColors = cfg.avatarColors;
+    } catch {}
 
     // Check existing session in this tab first (keeps seat & role across refreshes)
     const saved = loadSession();

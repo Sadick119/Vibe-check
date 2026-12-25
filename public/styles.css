@@ -668,8 +668,8 @@ body[data-theme='extreme'] .vc-dot.done {
 }
 
 .picker-header {
-  padding-top: 4px;
-  margin-bottom: 14px;
+  padding-top: 2px;
+  margin-bottom: 12px;
 }
 
 .picker-title-row {
@@ -802,18 +802,37 @@ body[data-theme='extreme'] .vc-dot.done {
   margin-top: 6px;
 }
 
+.picker-action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.vc-mini-cta {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 13px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.vc-mini-cta .vc-icon {
+  width: 15px;
+  height: 15px;
+}
+
 .mode-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 15px;
-  margin-bottom: 14px;
+  gap: 13px;
+  margin-bottom: 12px;
 }
 
 .mode-card {
   position: relative;
   text-align: left;
-  padding: 15px 15px 15px;
-  min-height: 144px;
+  padding: 13px 13px 13px;
+  min-height: 122px;
   border-radius: 22px;
   border: var(--border);
   background: var(--card-bg, #cbe1f7);
@@ -2157,17 +2176,17 @@ body[data-theme='extreme'] .secret-item {
   padding: 8px 11px;
 }
 
-/* Toast */
+/* Toast — centered bottom-above-button so it never covers subtitle or primary button */
 .vc-toast {
   position: fixed;
-  top: calc(68px + env(safe-area-inset-top));
+  top: calc(10px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   background: var(--ink);
   color: #faf7f0;
-  padding: 9px 16px;
+  padding: 8px 15px;
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   z-index: 80;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.16);
