@@ -1,0 +1,10 @@
+{
+  "name": "Vibe Check",
+  "short_name": "Vibe Check",
+  "description": "Real-time two-player social question game",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F4ED",
+  "theme_color": "#F7F4ED",
+  "orientation": "portrait"
+}
