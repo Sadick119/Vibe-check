@@ -87,9 +87,11 @@
     secretDeck: null, // { modeId, isOffline, items: [], draftText: '', draftOpts: ['','','',''], error: '' }
     chatOpen: false,
     chatDraft: '',
+    chatImage: null, // pending compressed data URL
     chatReplyTo: null, // { id, name, text } | null
     chatLastSeenCount: 0,
     chatSpeaker: 'p1', // Used in Offline mode
+    lightboxImg: null,
     notifTimer: null,
   };
 
@@ -234,9 +236,11 @@
     state.meterAnimatedFor = null;
     state.chatOpen = false;
     state.chatDraft = '';
+    state.chatImage = null;
     state.chatReplyTo = null;
     state.chatLastSeenCount = 0;
     state.chatSpeaker = 'p1';
+    state.lightboxImg = null;
     render(true);
   }
 
@@ -473,7 +477,7 @@
             <span>${esc(msg.name)}</span>
             <span class="vc-notif-tag">Tap to reply</span>
           </div>
-          <div class="vc-notif-text">${esc(msg.text)}</div>
+          <div class="vc-notif-text">${esc(msg.text || (msg.image ? '📷 Sent a photo' : ''))}</div>
         </div>
       </button>
     `;
@@ -718,6 +722,14 @@
                <div>${esc(m.replyTo.text)}</div>
              </div>`
           : '';
+        const imgHtml = m.image
+          ? `<button type="button" class="vc-msg-img-btn" data-action="open-lightbox" data-img="${esc(m.image)}" aria-label="View photo">
+               <img class="vc-msg-img" src="${esc(m.image)}" alt="Shared photo" loading="lazy" />
+             </button>`
+          : '';
+        const textHtml = m.text
+          ? `<div class="${m.image ? 'vc-msg-img-caption' : ''}">${esc(m.text)}</div>`
+          : '';
         return `
         <div class="vc-msg-wrap" data-msg-id="${esc(m.id)}">
           <div class="vc-msg-swipe-hint">${I.get('reply')}</div>
@@ -726,7 +738,8 @@
             <div class="vc-msg-bubble">
               ${!mine ? `<div class="vc-msg-sender">${esc(m.name)}</div>` : ''}
               ${quoteHtml}
-              <div>${esc(m.text)}</div>
+              ${imgHtml}
+              ${textHtml}
             </div>
           </div>
         </div>`;
@@ -801,6 +814,16 @@
           </div>
 
           ${
+            state.chatImage
+              ? `<div class="vc-chat-img-preview">
+                   <img class="vc-chat-img-thumb" src="${esc(state.chatImage)}" alt="Selected photo preview" />
+                   <span class="vc-chat-img-meta">Photo ready to send</span>
+                   <button type="button" class="vc-chat-reply-cancel" data-action="remove-chat-image" aria-label="Remove photo">${I.get('close')}</button>
+                 </div>`
+              : ''
+          }
+
+          ${
             state.chatReplyTo
               ? `<div class="vc-chat-reply-bar">
                    ${I.get('reply')}
@@ -815,12 +838,16 @@
           </div>
 
           <form class="vc-chat-form" id="vc-chat-form">
+            <input type="file" id="vc-chat-image-input" accept="image/*" hidden />
+            <button type="button" class="vc-chat-photo-btn" data-action="pick-chat-image" aria-label="Send photo" title="Send photo">
+              ${I.get('image')}
+            </button>
             <input
               id="vc-chat-input"
               class="vc-chat-input"
               type="text"
               maxlength="240"
-              placeholder="${isOff ? `Message as ${esc((state.chatSpeaker === 'p2' ? p2?.name : p1?.name) || 'Player')}...` : 'Message...'}"
+              placeholder="${state.chatImage ? 'Add a caption (optional)...' : isOff ? `Message as ${esc((state.chatSpeaker === 'p2' ? p2?.name : p1?.name) || 'Player')}...` : 'Message...'}"
               value="${esc(state.chatDraft)}"
               autocomplete="off"
             />
@@ -830,18 +857,69 @@
           </form>
         </div>
       </div>
+      ${
+        state.lightboxImg
+          ? `<div class="vc-lightbox" data-action="close-lightbox">
+               <button type="button" class="vc-circle-btn vc-lightbox-close" data-action="close-lightbox" aria-label="Close photo">${I.get('close')}</button>
+               <img src="${esc(state.lightboxImg)}" alt="Full photo" />
+             </div>`
+          : ''
+      }
     `;
 
     const listEl = document.getElementById('vc-chat-messages');
     if (listEl) listEl.scrollTop = listEl.scrollHeight;
   }
 
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        return reject(new Error('Please pick an image file.'));
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read image.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Unsupported image format.'));
+        img.onload = () => {
+          const maxDim = 800;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          let dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          if (dataUrl.length > 620 * 1024) {
+            dataUrl = canvas.toDataURL('image/jpeg', 0.56);
+          }
+          if (dataUrl.length > 680 * 1024) {
+            return reject(new Error('Image is still too large. Try a smaller photo.'));
+          }
+          resolve(dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   async function sendChatMessage(textOverride) {
     const raw = textOverride !== undefined ? textOverride : state.chatDraft;
     const text = String(raw || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 240);
-    if (!text) return;
+    const image = state.chatImage || null;
+    if (!text && !image) return;
     const replyTo = state.chatReplyTo;
     state.chatDraft = '';
+    state.chatImage = null;
     state.chatReplyTo = null;
     const input = document.getElementById('vc-chat-input');
     if (input) input.value = '';
@@ -856,7 +934,8 @@
         name: speaker.name,
         color: speaker.color,
         text,
-        replyTo: replyTo ? { id: replyTo.id, name: replyTo.name, text: replyTo.text.slice(0, 90) } : null,
+        image,
+        replyTo: replyTo ? { id: replyTo.id, name: replyTo.name, text: (replyTo.text || '📷 Photo').slice(0, 90) } : null,
         createdAt: Date.now(),
       };
       g.chat.push(msgObj);
@@ -875,6 +954,7 @@
         body: JSON.stringify({
           playerId: state.playerId,
           text,
+          image,
           replyToId: replyTo ? replyTo.id : null,
         }),
       });
@@ -2916,6 +2996,33 @@
       return;
     }
 
+    if (action === 'pick-chat-image') {
+      const fileInp = document.getElementById('vc-chat-image-input');
+      if (fileInp) fileInp.click();
+      return;
+    }
+
+    if (action === 'remove-chat-image') {
+      state.chatImage = null;
+      renderChatDrawer();
+      return;
+    }
+
+    if (action === 'open-lightbox') {
+      const imgUrl = btn.getAttribute('data-img');
+      if (imgUrl) {
+        state.lightboxImg = imgUrl;
+        renderChatDrawer();
+      }
+      return;
+    }
+
+    if (action === 'close-lightbox') {
+      state.lightboxImg = null;
+      renderChatDrawer();
+      return;
+    }
+
     if (action === 'cancel-chat-reply') {
       state.chatReplyTo = null;
       renderChatDrawer();
@@ -3160,6 +3267,24 @@
     }
   });
 
+  document.addEventListener('change', async (e) => {
+    if (e.target && e.target.id === 'vc-chat-image-input') {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        showToast('Preparing photo...');
+        const dataUrl = await compressImageFile(file);
+        state.chatImage = dataUrl;
+        renderChatDrawer();
+        const inp = document.getElementById('vc-chat-input');
+        if (inp) inp.focus();
+      } catch (err) {
+        showToast(err.message || 'Could not attach image');
+      }
+    }
+  });
+
   document.addEventListener('submit', async (e) => {
     const form = e.target;
     if (form.id === 'profile-form') {
@@ -3277,7 +3402,7 @@
     state.chatReplyTo = {
       id: target.id,
       name: target.name,
-      text: target.text,
+      text: target.text || (target.image ? '📷 Photo' : ''),
     };
     renderChatDrawer();
     const inp = document.getElementById('vc-chat-input');

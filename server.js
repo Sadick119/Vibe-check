@@ -398,8 +398,8 @@ function readJson(req) {
     const chunks = [];
     req.on('data', (chunk) => {
       total += chunk.length;
-      if (total > 16 * 1024) {
-        reject(new Error('Payload too large'));
+      if (total > 750 * 1024) {
+        reject(new Error('Image or payload too large (max ~500KB).'));
         req.destroy();
         return;
       }
@@ -807,10 +807,21 @@ async function handleApi(req, res, urlObj) {
     return sendJson(res, 200, { room: serializeRoom(room, actor.player.id) });
   }
 
-  // POST /api/rooms/:code/chat (Live in-game chat with emoji & reply-to support)
+  // POST /api/rooms/:code/chat (Live in-game chat with emoji, image, & reply-to support)
   if (action === 'chat') {
     const text = String(body.text || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 240);
-    if (!text) {
+    let image = null;
+    if (typeof body.image === 'string' && body.image.length > 0) {
+      if (
+        /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(body.image) &&
+        body.image.length <= 700 * 1024
+      ) {
+        image = body.image;
+      } else {
+        return sendJson(res, 400, { error: 'Invalid or oversized image.' });
+      }
+    }
+    if (!text && !image) {
       return sendJson(res, 400, { error: 'Message cannot be empty.' });
     }
     if (!Array.isArray(room.chat)) room.chat = [];
@@ -821,7 +832,7 @@ async function handleApi(req, res, urlObj) {
         replyTo = {
           id: target.id,
           name: target.name,
-          text: target.text.slice(0, 90),
+          text: target.text ? target.text.slice(0, 90) : (target.image ? '📷 Photo' : ''),
         };
       }
     }
@@ -832,12 +843,13 @@ async function handleApi(req, res, urlObj) {
       name: actor.player.name,
       color: actor.player.color,
       text,
+      image,
       replyTo,
       createdAt: Date.now(),
     };
     room.chat.push(msg);
-    if (room.chat.length > 120) {
-      room.chat = room.chat.slice(-120);
+    if (room.chat.length > 60) {
+      room.chat = room.chat.slice(-60);
     }
     broadcast(room);
     return sendJson(res, 200, { message: msg, room: serializeRoom(room, actor.player.id) });
