@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: vibe-check
+    name: vibe-check-sadick
     runtime: node
     plan: free
     buildCommand: ""
