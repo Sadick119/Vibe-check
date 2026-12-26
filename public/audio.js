@@ -1,50 +1,84 @@
-// Warm, cozy procedural Web Audio chill soundtrack for Vibe Check.
-// Zero external MP3s needed — plays soft Rhodes-style chords, airy pads, and gentle lo-fi chimes.
+// Cozy indie Christmas music-box & warm celesta soundtrack for Vibe Check.
+// Zero external MP3s — plays recognizable holiday melodies with soft Rhodes accompaniment & gentle sleigh-bell shimmer.
 window.VibeAudio = (function () {
   const STORAGE_MUTED = 'vc_audio_muted_v1';
 
   let ctx = null;
   let master = null;
-  let padFilter = null;
+  let melodyFilter = null;
   let loopTimer = null;
-  let step = 0;
-  let currentMood = 'picker';
   let unlocked = false;
+  let currentMood = 'picker';
+  let songIndex = 0;
+  let noteIndex = 0;
   let muted = localStorage.getItem(STORAGE_MUTED) === '1';
 
-  // Soft, warm chord progressions per mood (Hz)
-  const PROGRESSIONS = {
-    picker: [
-      [261.63, 329.63, 392.00, 493.88], // Cmaj7
-      [220.00, 261.63, 329.63, 392.00], // Am7
-      [174.61, 220.00, 261.63, 329.63], // Fmaj7
-      [196.00, 246.94, 293.66, 349.23], // G7
-    ],
-    chill: [
-      [261.63, 329.63, 392.00, 493.88], // Cmaj7
-      [293.66, 349.23, 440.00, 523.25], // Dm7
-      [220.00, 261.63, 329.63, 392.00], // Am7
-      [174.61, 220.00, 261.63, 329.63], // Fmaj7
-    ],
-    party: [
-      [293.66, 369.99, 440.00, 554.37], // Dmaj7
-      [246.94, 293.66, 369.99, 440.00], // Bm7
-      [196.00, 246.94, 293.66, 369.99], // Gmaj7
-      [220.00, 277.18, 329.63, 440.00], // A6
-    ],
-    spicy: [
-      [220.00, 261.63, 329.63, 392.00], // Am7
-      [196.00, 233.08, 293.66, 349.23], // Gm7
-      [174.61, 220.00, 261.63, 329.63], // Fmaj7
-      [164.81, 196.00, 246.94, 329.63], // Em7
-    ],
-    extreme: [
-      [146.83, 174.61, 220.00, 261.63], // Dm7 low
-      [130.81, 155.56, 196.00, 233.08], // Cm7 low
-      [116.54, 146.83, 174.61, 220.00], // Bbmaj7 low
-      [110.00, 130.81, 164.81, 196.00], // Am7 low
-    ],
+  // Pitch table (Hz)
+  const N = {
+    _: 0,
+    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08, B3: 246.94,
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, A4: 440.00, Bb4: 466.16, B4: 493.88,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.00, Bb5: 932.33, B5: 987.77,
+    C6: 1046.50,
   };
+
+  // Recognizable holiday melodies: [note, beats, bassNote | null]
+  const SONGS = [
+    {
+      name: 'We Wish You a Merry Christmas',
+      bpm: 132,
+      notes: [
+        ['D4', 1, 'G3'],
+        ['G4', 1, null], ['G4', 0.5, null], ['A4', 0.5, null], ['G4', 0.5, null], ['Fs4', 0.5, null],
+        ['E4', 1, 'C3'], ['E4', 1, null], ['E4', 1, null],
+        ['A4', 1, 'D3'], ['A4', 0.5, null], ['B4', 0.5, null], ['A4', 0.5, null], ['G4', 0.5, null],
+        ['Fs4', 1, 'D3'], ['D4', 1, null], ['D4', 1, null],
+        ['B4', 1, 'G3'], ['B4', 0.5, null], ['C5', 0.5, null], ['B4', 0.5, null], ['A4', 0.5, null],
+        ['G4', 1, 'E3'], ['E4', 1, null], ['D4', 0.5, null], ['D4', 0.5, null],
+        ['E4', 1, 'C3'], ['A4', 1, 'D3'], ['Fs4', 1, null],
+        ['G4', 2, 'G3'], ['_', 1, null],
+      ],
+    },
+    {
+      name: 'Jingle Bells',
+      bpm: 146,
+      notes: [
+        ['E5', 1, 'C3'], ['E5', 1, null], ['E5', 2, 'G3'],
+        ['E5', 1, 'C3'], ['E5', 1, null], ['E5', 2, 'G3'],
+        ['E5', 1, 'C3'], ['G5', 1, null], ['C5', 1.5, 'E3'], ['D5', 0.5, null],
+        ['E5', 3.5, 'C3'], ['_', 0.5, null],
+        ['F5', 1, 'F3'], ['F5', 1, null], ['F5', 1.5, null], ['F5', 0.5, null],
+        ['F5', 1, 'C3'], ['E5', 1, null], ['E5', 1, null], ['E5', 0.5, null], ['E5', 0.5, null],
+        ['E5', 1, 'G3'], ['D5', 1, null], ['D5', 1, null], ['E5', 1, null],
+        ['D5', 2, 'G3'], ['G5', 2, 'G3'],
+        ['E5', 1, 'C3'], ['E5', 1, null], ['E5', 2, 'G3'],
+        ['E5', 1, 'C3'], ['E5', 1, null], ['E5', 2, 'G3'],
+        ['E5', 1, 'C3'], ['G5', 1, null], ['C5', 1.5, 'E3'], ['D5', 0.5, null],
+        ['E5', 3.5, 'C3'], ['_', 0.5, null],
+        ['F5', 1, 'F3'], ['F5', 1, null], ['F5', 1.5, null], ['F5', 0.5, null],
+        ['F5', 1, 'C3'], ['E5', 1, null], ['E5', 1, null], ['E5', 0.5, null], ['E5', 0.5, null],
+        ['G5', 1, 'G3'], ['G5', 1, null], ['F5', 1, null], ['D5', 1, null],
+        ['C5', 3, 'C3'], ['_', 1, null],
+      ],
+    },
+    {
+      name: 'Deck the Halls',
+      bpm: 138,
+      notes: [
+        ['G5', 1.5, 'C3'], ['F5', 0.5, null], ['E5', 1, null], ['D5', 1, null],
+        ['C5', 1, 'G3'], ['D5', 1, null], ['E5', 1, 'C3'], ['C5', 1, null],
+        ['D5', 0.5, 'F3'], ['E5', 0.5, null], ['F5', 0.5, null], ['D5', 0.5, null], ['E5', 1.5, 'C3'], ['D5', 0.5, null],
+        ['C5', 1, 'G3'], ['B4', 1, null], ['C5', 1.5, 'C3'], ['_', 0.5, null],
+        ['G5', 1.5, 'C3'], ['F5', 0.5, null], ['E5', 1, null], ['D5', 1, null],
+        ['C5', 1, 'G3'], ['D5', 1, null], ['E5', 1, 'C3'], ['C5', 1, null],
+        ['D5', 0.5, 'F3'], ['E5', 0.5, null], ['F5', 0.5, null], ['D5', 0.5, null], ['E5', 1.5, 'C3'], ['D5', 0.5, null],
+        ['C5', 1, 'G3'], ['B4', 1, null], ['C5', 1.5, 'C3'], ['_', 0.5, null],
+      ],
+    },
+  ];
+
+  // Soft sleigh-bell noise buffer (created once)
+  let noiseBuf = null;
 
   function ensureContext() {
     if (ctx) return ctx;
@@ -53,78 +87,153 @@ window.VibeAudio = (function () {
     ctx = new AudioCtx();
 
     master = ctx.createGain();
-    master.gain.value = muted ? 0.0001 : 0.22;
+    master.gain.value = muted ? 0.0001 : 0.28;
 
-    padFilter = ctx.createBiquadFilter();
-    padFilter.type = 'lowpass';
-    padFilter.frequency.value = 920;
-    padFilter.Q.value = 0.7;
+    melodyFilter = ctx.createBiquadFilter();
+    melodyFilter.type = 'lowpass';
+    melodyFilter.frequency.value = 2800;
+    melodyFilter.Q.value = 0.5;
 
-    padFilter.connect(master);
+    melodyFilter.connect(master);
     master.connect(ctx.destination);
+
+    // Build tiny filtered noise burst buffer for delicate sleigh-bell sparkle
+    const len = Math.floor(ctx.sampleRate * 0.08);
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.02));
+    }
     return ctx;
   }
 
-  function playWarmChord(freqs, durationSec) {
-    if (!ctx || muted || ctx.state !== 'running') return;
+  // Warm celesta / music-box note (fundamental sine + soft harmonic sparkle)
+  function playBell(freq, durSec, vel = 0.22) {
+    if (!ctx || !freq || muted || ctx.state !== 'running') return;
     const now = ctx.currentTime;
 
-    freqs.forEach((freq, idx) => {
-      // Soft sine + subtle triangle warmth
-      const osc = ctx.createOscillator();
-      const noteGain = ctx.createGain();
-      osc.type = idx === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      // Gentle detune shimmer for warm Rhodes feel
-      osc.detune.setValueAtTime((idx % 2 === 0 ? -3.5 : 3.5), now);
+    const osc1 = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, now);
+    g1.gain.setValueAtTime(0.0001, now);
+    g1.gain.linearRampToValueAtTime(vel, now + 0.012);
+    g1.gain.exponentialRampToValueAtTime(vel * 0.42, now + Math.min(0.18, durSec * 0.5));
+    g1.gain.exponentialRampToValueAtTime(0.0001, now + durSec + 0.26);
+    osc1.connect(g1);
+    g1.connect(melodyFilter);
+    osc1.start(now);
+    osc1.stop(now + durSec + 0.3);
 
-      const peak = idx === 0 ? 0.14 : 0.09;
-      noteGain.gain.setValueAtTime(0.0001, now);
-      noteGain.gain.exponentialRampToValueAtTime(peak, now + 0.55 + idx * 0.06);
-      noteGain.gain.exponentialRampToValueAtTime(peak * 0.65, now + durationSec * 0.55);
-      noteGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.6);
+    // Delicate music-box overtone
+    const osc2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+    g2.gain.setValueAtTime(0.0001, now);
+    g2.gain.linearRampToValueAtTime(vel * 0.18, now + 0.008);
+    g2.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(0.32, durSec * 0.9));
+    osc2.connect(g2);
+    g2.connect(melodyFilter);
+    osc2.start(now);
+    osc2.stop(now + durSec + 0.1);
+  }
 
-      osc.connect(noteGain);
-      noteGain.connect(padFilter);
+  // Soft warm bass accompaniment note
+  function playBass(freq, durSec) {
+    if (!ctx || !freq || muted || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
 
-      osc.start(now + idx * 0.045);
-      osc.stop(now + durationSec + 0.75);
-    });
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.16, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+    osc.connect(g);
+    g.connect(melodyFilter);
+    osc.start(now);
+    osc.stop(now + durSec + 0.05);
 
-    // Soft plucked lo-fi melody bell on top
-    const melodyNote = freqs[(step + 2) % freqs.length] * 2;
-    const bell = ctx.createOscillator();
-    const bellGain = ctx.createGain();
-    bell.type = 'sine';
-    bell.frequency.setValueAtTime(melodyNote, now + 0.9);
-    bellGain.gain.setValueAtTime(0.0001, now + 0.9);
-    bellGain.gain.exponentialRampToValueAtTime(0.055, now + 0.98);
-    bellGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
-    bell.connect(bellGain);
-    bellGain.connect(padFilter);
-    bell.start(now + 0.9);
-    bell.stop(now + 2.75);
+    // Add gentle fifth chord helper for warm fullness
+    const osc5 = ctx.createOscillator();
+    const g5 = ctx.createGain();
+    osc5.type = 'sine';
+    osc5.frequency.setValueAtTime(freq * 1.498, now);
+    g5.gain.setValueAtTime(0.0001, now);
+    g5.gain.linearRampToValueAtTime(0.06, now + 0.05);
+    g5.gain.exponentialRampToValueAtTime(0.0001, now + durSec * 0.85);
+    osc5.connect(g5);
+    g5.connect(melodyFilter);
+    osc5.start(now);
+    osc5.stop(now + durSec);
+  }
+
+  // Tiny soft sleigh-bell jingle on downbeats
+  function playSleighTick() {
+    if (!ctx || !noiseBuf || muted || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.value = 6200;
+    hp.Q.value = 3.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.042, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(master);
+    src.start(now);
   }
 
   function scheduleNext() {
     if (loopTimer) clearTimeout(loopTimer);
     if (!unlocked || muted) return;
-    const prog = PROGRESSIONS[currentMood] || PROGRESSIONS.chill;
-    const chord = prog[step % prog.length];
-    const tempoMs = currentMood === 'party' ? 3200 : currentMood === 'extreme' ? 4300 : 3800;
-    const durSec = tempoMs / 1000;
 
-    if (padFilter && ctx) {
+    const song = SONGS[songIndex % SONGS.length];
+    const [noteName, beats, bassName] = song.notes[noteIndex];
+
+    // Subtle tempo warmth per mood
+    const moodTempoScale =
+      currentMood === 'party' ? 1.09 :
+      currentMood === 'extreme' ? 0.90 :
+      currentMood === 'spicy' ? 0.95 : 1.0;
+    const beatSec = 60 / (song.bpm * moodTempoScale);
+    const durSec = beatSec * beats;
+
+    if (melodyFilter && ctx) {
       const targetCutoff =
-        currentMood === 'extreme' ? 620 :
-        currentMood === 'spicy' ? 840 :
-        currentMood === 'party' ? 1250 : 950;
-      padFilter.frequency.setTargetAtTime(targetCutoff, ctx.currentTime, 0.4);
+        currentMood === 'extreme' ? 1900 :
+        currentMood === 'spicy' ? 2350 :
+        currentMood === 'party' ? 3600 : 2850;
+      melodyFilter.frequency.setTargetAtTime(targetCutoff, ctx.currentTime, 0.25);
     }
 
-    playWarmChord(chord, durSec);
-    step = (step + 1) % prog.length;
-    loopTimer = setTimeout(scheduleNext, tempoMs);
+    if (noteName && noteName !== '_' && N[noteName]) {
+      // Drop pitch slightly on Extreme for cozy late-night fireplace feel
+      const pitchShift = currentMood === 'extreme' ? 0.75 : 1.0;
+      playBell(N[noteName] * pitchShift, durSec, 0.22);
+    }
+
+    if (bassName && N[bassName]) {
+      const pitchShift = currentMood === 'extreme' ? 0.75 : 1.0;
+      playBass(N[bassName] * pitchShift, beatSec * 2.6);
+      playSleighTick();
+    }
+
+    noteIndex += 1;
+    if (noteIndex >= song.notes.length) {
+      noteIndex = 0;
+      songIndex = (songIndex + 1) % SONGS.length;
+      // Cozy brief pause before transitioning to next carol
+      loopTimer = setTimeout(scheduleNext, (durSec + 0.75) * 1000);
+      return;
+    }
+
+    loopTimer = setTimeout(scheduleNext, durSec * 1000);
   }
 
   function unlock() {
@@ -140,9 +249,7 @@ window.VibeAudio = (function () {
   }
 
   function setMood(mood) {
-    const next = PROGRESSIONS[mood] ? mood : 'chill';
-    if (next === currentMood) return;
-    currentMood = next;
+    currentMood = mood || 'chill';
   }
 
   function setMuted(nextMuted) {
@@ -151,7 +258,7 @@ window.VibeAudio = (function () {
       localStorage.setItem(STORAGE_MUTED, muted ? '1' : '0');
     } catch {}
     if (master && ctx) {
-      master.gain.setTargetAtTime(muted ? 0.0001 : 0.22, ctx.currentTime, 0.12);
+      master.gain.setTargetAtTime(muted ? 0.0001 : 0.28, ctx.currentTime, 0.1);
     }
     if (muted) {
       if (loopTimer) {
@@ -173,34 +280,34 @@ window.VibeAudio = (function () {
     return muted;
   }
 
-  // Gentle soft pop/chime when a new chat message arrives
+  // Festive double sleigh-bell chime when a chat message arrives
   function playMessageChime() {
     if (muted) return;
     const c = ensureContext();
     if (!c || c.state !== 'running') return;
     const now = c.currentTime;
-    const osc = c.createOscillator();
-    const g = c.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(587.33, now); // D5
-    osc.frequency.exponentialRampToValueAtTime(880.00, now + 0.09); // A5
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.11, now + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
-    osc.connect(g);
-    g.connect(master);
-    osc.start(now);
-    osc.stop(now + 0.28);
+    [659.25, 987.77].forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.065);
+      g.gain.setValueAtTime(0.0001, now + i * 0.065);
+      g.gain.linearRampToValueAtTime(0.11, now + i * 0.065 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.065 + 0.28);
+      osc.connect(g);
+      g.connect(master);
+      osc.start(now + i * 0.065);
+      osc.stop(now + i * 0.065 + 0.3);
+    });
+    playSleighTick();
   }
 
-  // Auto-start gently on first user interaction (iOS/Android autoplay rule)
   ['pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
     document.addEventListener(evt, function once() {
       unlock();
     }, { once: true, passive: true });
   });
 
-  // Pause cleanly when app tab is backgrounded
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) {

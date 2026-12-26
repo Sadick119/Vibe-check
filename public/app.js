@@ -1510,10 +1510,7 @@
             </h1>
             ${renderSoundButton()}
           </div>
-          <div class="picker-sub-row">
-            <p class="picker-subtitle">${inSharedRoom && !isHost() ? `Waiting for ${esc(hostPlayer?.name || 'Host')} to pick the next mood` : 'Pick how you’re playing'}</p>
-            <span class="xmas-pill">${I.get('holly')} <span>Merry Xmas</span></span>
-          </div>
+          <p class="picker-subtitle">${inSharedRoom && !isHost() ? `Waiting for ${esc(hostPlayer?.name || 'Host')} to pick the next mood` : 'Pick how you’re playing'}</p>
           ${
             !inSharedRoom
               ? `<div class="play-mode-toggle" role="tablist" aria-label="Play mode">
@@ -2941,7 +2938,7 @@
     if (action === 'toggle-sound') {
       if (A) {
         const isNowMuted = A.toggleMute();
-        showToast(isNowMuted ? 'Sound muted' : 'Chill tunes playing ♪');
+        showToast(isNowMuted ? 'Sound muted' : 'Christmas tunes playing ♪');
       }
       document.querySelectorAll('[data-action="toggle-sound"]').forEach((el) => {
         const muted = A ? A.isMuted() : true;
