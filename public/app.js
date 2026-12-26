@@ -15,6 +15,7 @@
   const STORAGE_QCOUNT = 'vc_qcount_v1';
   const STORAGE_SESSION = 'vc_session_v1';
   const STORAGE_ADULT = 'vc_adult_ok_v1';
+  const STORAGE_WELCOME = 'vc_onboarding_seen_v1';
   const MAX_CUSTOM_QUESTIONS = 7;
   const MAX_IMMUNITY = 2;
   const IMMUNITY_CHOICE = -1;
@@ -1508,7 +1509,10 @@
               <span class="picker-title">Vibe Check</span>
               ${I.get('brand-smile-xmas')}
             </h1>
-            ${renderSoundButton()}
+            <div class="picker-top-actions">
+              <button type="button" class="vc-sound-btn vc-help-btn" data-action="open-welcome" aria-label="How to play" title="How to play">?</button>
+              ${renderSoundButton()}
+            </div>
           </div>
           <p class="picker-subtitle">${inSharedRoom && !isHost() ? `Waiting for ${esc(hostPlayer?.name || 'Host')} to pick the next mood` : 'Pick how you’re playing'}</p>
           ${
@@ -2587,6 +2591,63 @@
 
     const m = state.modal;
 
+    if (m.type === 'welcome') {
+      modalRoot.innerHTML = `
+        <div class="vc-modal-backdrop" data-action="close-welcome-bg" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+          <div class="vc-modal vc-welcome-modal">
+            <div class="vc-modal-head">
+              <div class="vc-welcome-badge-row">
+                ${I.get('brand-smile-xmas')}
+                <h2 class="vc-modal-title" id="welcome-title">Vibe Check</h2>
+              </div>
+              <button type="button" class="vc-circle-btn" style="width:36px;height:36px" data-action="close-welcome" aria-label="Close how to play">
+                ${I.get('close')}
+              </button>
+            </div>
+            <p class="vc-modal-text">
+              A warm, real-time <strong>two-player question game</strong> to see how well you and your favorite person match. No sign-up required!
+            </p>
+            <div class="vc-welcome-steps">
+              <div class="vc-welcome-step">
+                <span class="vc-step-icon s1">${I.get('sparkle')}</span>
+                <div class="vc-step-body">
+                  <strong>1. Pick a Mood &amp; Length</strong>
+                  Choose Chill, Party, Spicy, or Extreme (18+), and pick 10, 30, 60, or No Limit.
+                </div>
+              </div>
+              <div class="vc-welcome-step">
+                <span class="vc-step-icon s2">${I.get('link')}</span>
+                <div class="vc-step-body">
+                  <strong>2. Play Anywhere Together</strong>
+                  Create a room &amp; share the link or code (Multiplayer), or pass one phone (Offline).
+                </div>
+              </div>
+              <div class="vc-welcome-step">
+                <span class="vc-step-icon s3">${I.get('shield')}</span>
+                <div class="vc-step-body">
+                  <strong>3. Answer Secretly (or Use Immunity)</strong>
+                  Picks stay hidden until both lock in. Tap <em>Immunity</em> up to 2× to skip a question.
+                </div>
+              </div>
+              <div class="vc-welcome-step">
+                <span class="vc-step-icon s4">${I.get('chat')}</span>
+                <div class="vc-step-body">
+                  <strong>4. React, Chat &amp; Match %</strong>
+                  Send texts, emojis &amp; photos (swipe right to reply), then get your Vibe Match score!
+                </div>
+              </div>
+            </div>
+            <button type="button" class="vc-btn vc-btn-primary" data-action="close-welcome">
+              <span>Got It, Let’s Play</span>
+              ${I.get('arrow-right')}
+            </button>
+            <p class="vc-welcome-skip-note">Tap × above anytime to skip</p>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     if (m.type === 'adult' || m.type === 'adult-room') {
       modalRoot.innerHTML = `
         <div class="vc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adult-title">
@@ -2784,6 +2845,28 @@
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const action = btn.getAttribute('data-action');
+
+    if (action === 'open-welcome') {
+      state.modal = { type: 'welcome' };
+      renderModal();
+      return;
+    }
+
+    if (action === 'close-welcome-bg') {
+      if (e.target === btn) {
+        try { localStorage.setItem(STORAGE_WELCOME, '1'); } catch {}
+        state.modal = null;
+        renderModal();
+      }
+      return;
+    }
+
+    if (action === 'close-welcome') {
+      try { localStorage.setItem(STORAGE_WELCOME, '1'); } catch {}
+      state.modal = null;
+      renderModal();
+      return;
+    }
 
     if (action === 'close-modal-bg') {
       if (e.target === btn) {
@@ -3540,6 +3623,15 @@
         }
       } catch {
         state.modal = { type: 'closed', message: 'We could not find that invite code.' };
+      }
+    }
+
+    // Show "How to Play" pop-up automatically for new users on first open
+    if (!state.room && !state.inviteRoom && !state.modal) {
+      let seen = false;
+      try { seen = localStorage.getItem(STORAGE_WELCOME) === '1'; } catch {}
+      if (!seen) {
+        state.modal = { type: 'welcome' };
       }
     }
 

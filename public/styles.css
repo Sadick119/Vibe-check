@@ -2946,6 +2946,101 @@ body[data-theme='extreme'] .xmas-snow .flake {
   height: 13px;
 }
 
+/* Welcome / How to Play pop-up modal */
+.picker-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.vc-help-btn {
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.vc-welcome-modal {
+  gap: 13px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  position: relative;
+}
+
+.vc-welcome-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vc-welcome-badge-row .vc-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.vc-welcome-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1.8px solid var(--ink);
+  background: var(--card-alt);
+}
+
+.vc-welcome-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.vc-step-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.8px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.vc-step-icon .vc-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.vc-step-icon.s1 { background: #cbe1f7; }
+.vc-step-icon.s2 { background: #fce99f; }
+.vc-step-icon.s3 { background: #f9bca0; }
+.vc-step-icon.s4 { background: #e3f0e5; }
+
+.vc-step-body {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.vc-step-body strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--ink);
+  margin-bottom: 1px;
+}
+
+.vc-welcome-skip-note {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin: -2px 0 0;
+}
+
 /* Utility */
 .hidden {
   display: none !important;
