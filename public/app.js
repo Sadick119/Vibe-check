@@ -1476,7 +1476,7 @@
            </div>
          </div>
          <div class="play-mode-caption">Same room · pass the phone to answer privately</div>`
-      : `<div class="picker-ready-row">
+      : `<div class="picker-action-row">
            <div class="vc-name-pill ${state.nameError ? 'needs-name' : ''}" style="width:100%">
              <button type="button" class="vc-color-cycle" data-action="cycle-color" title="Tap to change avatar color" aria-label="Change avatar color">
                <div class="vc-avatar xs" style="background:${esc(state.profile.color)}">${esc(myInitial)}<span class="vc-online-dot"></span></div>
@@ -1493,12 +1493,6 @@
                aria-label="Your first name"
              />
            </div>
-         </div>
-         <div class="picker-action-row">
-           <button type="button" class="vc-btn vc-btn-primary vc-mini-cta" data-action="start-game" ${state.busy ? 'disabled' : ''}>
-             <span>Create Room</span>
-             ${I.get('arrow-right')}
-           </button>
            <button type="button" class="vc-btn vc-btn-secondary vc-mini-cta" data-action="open-join">
              <span>Join Room</span>
            </button>
@@ -1512,11 +1506,14 @@
           <div class="picker-top-row">
             <h1 class="picker-title-row">
               <span class="picker-title">Vibe Check</span>
-              ${I.get('brand-smile')}
+              ${I.get('brand-smile-xmas')}
             </h1>
             ${renderSoundButton()}
           </div>
-          <p class="picker-subtitle">${inSharedRoom && !isHost() ? `Waiting for ${esc(hostPlayer?.name || 'Host')} to pick the next mood` : 'Pick how you’re playing'}</p>
+          <div class="picker-sub-row">
+            <p class="picker-subtitle">${inSharedRoom && !isHost() ? `Waiting for ${esc(hostPlayer?.name || 'Host')} to pick the next mood` : 'Pick how you’re playing'}</p>
+            <span class="xmas-pill">${I.get('holly')} <span>Merry Xmas</span></span>
+          </div>
           ${
             !inSharedRoom
               ? `<div class="play-mode-toggle" role="tablist" aria-label="Play mode">
@@ -1685,7 +1682,8 @@
           <p class="lobby-sub">${bothHere ? 'Starting Question 1 automatically...' : 'Send the link or 4-letter code — no sign-up needed.'}</p>
         </div>
 
-        <div class="vc-card lobby-players-card">
+        <div class="vc-card lobby-players-card has-holly">
+          <span class="xmas-holly-sticker" aria-hidden="true">${I.get('holly')}</span>
           <div class="lobby-pair">
             <div class="lobby-slot">
               ${renderAvatar(host, 'lg outlined', `<span class="vc-crown-badge">${I.get('crown')}</span>`)}
@@ -1811,10 +1809,11 @@
 
         <div class="q-brand">
           <span>Vibe Check</span>
-          ${I.get('brand-smile')}
+          ${I.get('brand-smile-xmas')}
         </div>
 
-        <div class="vc-card question-card">
+        <div class="vc-card question-card has-holly">
+          <span class="xmas-holly-sticker" aria-hidden="true">${I.get('holly')}</span>
           <div class="question-kicker">Question ${qNum}</div>
           <h2 class="question-text">${esc(q ? q.text : '')}</h2>
           <div class="question-icon-wrap">${I.get(q ? q.icon : 'sparkle')}</div>
@@ -2225,7 +2224,8 @@
           <span>${esc(activePlayer.name)}'s Turn · Offline</span>
         </div>
 
-        <div class="vc-card question-card">
+        <div class="vc-card question-card has-holly">
+          <span class="xmas-holly-sticker" aria-hidden="true">${I.get('holly')}</span>
           <div class="question-kicker">Question ${qNum}</div>
           <h2 class="question-text">${esc(q ? q.text : '')}</h2>
           <div class="question-icon-wrap">${I.get(q ? q.icon : 'sparkle')}</div>
@@ -2479,6 +2479,7 @@
             <span>${esc(host ? host.name : 'Host')} &amp; ${esc(guest ? guest.name : 'Guest')}</span>
             ${I.get('heart')}
           </div>
+          <span class="xmas-results-tag">${I.get('holly')} <span>Merry Christmas</span></span>
         </div>
 
         <div class="meter-wrap">
@@ -2514,7 +2515,8 @@
           <p class="results-verdict-sub">${esc(res.verdictSubtitle)}</p>
         </div>
 
-        <div class="vc-card breakdown-card">
+        <div class="vc-card breakdown-card has-holly">
+          <span class="xmas-holly-sticker" aria-hidden="true">${I.get('holly')}</span>
           <div class="breakdown-kicker">How You Matched</div>
           <div class="breakdown-row">
             <span>Same Answers</span>

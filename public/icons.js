@@ -364,6 +364,40 @@ window.VibeIcons = (function () {
         '0 0 24 24',
         1.95
       ),
+    // Festive warm indie Christmas icons (flat fills + crisp charcoal outlines)
+    'brand-smile-xmas': (cls) =>
+      `<svg class="${cls}" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+         <circle cx="13.5" cy="16.5" r="8.8" fill="#FAF7F0"/>
+         <path d="M10.1 15h.01" stroke-width="2.5"/>
+         <path d="M15.2 15c.4-.8 1.4-.8 1.8 0"/>
+         <path d="M10.2 18.8c1 1.6 4.8 1.6 6.2-.4"/>
+         <path d="M5.6 11.4C6.8 5.2 13.8 2.4 20.6 7.1l1.7 3.6H5.6z" fill="#D85745"/>
+         <rect x="4.8" y="9.8" width="16.5" height="3.6" rx="1.8" fill="#FAF7F0"/>
+         <circle cx="22.8" cy="10.4" r="2.3" fill="#FAF7F0"/>
+       </svg>`,
+    holly: (cls) =>
+      `<svg class="${cls}" viewBox="0 0 32 22" fill="none" stroke="#1B1B1B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+         <path d="M15 12.5C11.5 6.8 6.5 5 2 6.8c2.2 3.2 2.4 6.5.2 9.4 4.5.8 9.2-.4 12.8-3.7z" fill="#4A805B"/>
+         <path d="M17 12.5C20.5 6.8 25.5 5 30 6.8c-2.2 3.2-2.4 6.5-.2 9.4-4.5.8-9.2-.4-12.8-3.7z" fill="#4A805B"/>
+         <circle cx="13.8" cy="13.2" r="2.7" fill="#D85745"/>
+         <circle cx="18.2" cy="13.2" r="2.7" fill="#D85745"/>
+         <circle cx="16" cy="9.6" r="2.7" fill="#D85745"/>
+       </svg>`,
+    snowflake: (cls) =>
+      base(
+        `<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>
+         <path d="M9.5 5.2L12 7.5l2.5-2.3M9.5 18.8L12 16.5l2.5 2.3"/>
+         <path d="M5 10.6l2.8-.6-.4-2.8M19 10.6l-2.8-.6.4-2.8"/>`,
+        cls,
+        '0 0 24 24',
+        1.7
+      ),
+    'xmas-tree': (cls) =>
+      `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+         <path d="M12 4.5l5 6.2h-2.2l4 5.3H5.2l4-5.3H7l5-6.2z" fill="#4A805B" stroke="#1B1B1B"/>
+         <rect x="10.2" y="16" width="3.6" height="4.2" rx="0.8" fill="#8C5A3C" stroke="#1B1B1B"/>
+         <path d="M12 1.8l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2.7-1.6z" fill="#F4CA4B" stroke="#1B1B1B" stroke-width="1.2"/>
+       </svg>`,
   };
 
   function get(name, cls = 'vc-icon') {
